@@ -1,0 +1,20 @@
+# Copy to dev.tfvars and fill in. Real .tfvars files are gitignored.
+project_id       = "my-gcp-project"
+project_name     = "gke-platform"
+environment      = "dev"
+region           = "us-central1"
+cluster_location = "us-central1-a"
+
+# Dev convenience: public endpoint, but only from your own address.
+# Replace with your egress IP as a /32. Outside dev the module refuses
+# a public endpoint with no authorized networks at all.
+master_authorized_networks = [
+  { display_name = "office", cidr_block = "203.0.113.10/32" },
+]
+
+node_machine_type = "e2-standard-4"
+node_min_count    = 1
+node_max_count    = 3
+
+# So `terraform destroy` works on a dev cluster without a two-step dance.
+deletion_protection = false
