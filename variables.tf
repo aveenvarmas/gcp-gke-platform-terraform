@@ -176,3 +176,54 @@ variable "labels" {
   type        = map(string)
   default     = {}
 }
+
+variable "enable_cluster_backup" {
+  description = "Create a Backup for GKE plan (all namespaces, scheduled) and enable the backup agent addon. Off by default: backups cost storage, and the include-secrets decision should be made deliberately. Turn it on before the cluster holds anything you would miss."
+  type        = bool
+  default     = false
+}
+
+variable "backup_cron_schedule" {
+  description = "Cron schedule for cluster backups, in UTC. The default runs daily at 02:00 UTC, an hour before the maintenance window."
+  type        = string
+  default     = "0 2 * * *"
+
+  validation {
+    condition     = can(regex("^(\\S+\\s+){4}\\S+$", var.backup_cron_schedule))
+    error_message = "backup_cron_schedule must be a five-field cron expression, for example \"0 2 * * *\"."
+  }
+}
+
+variable "backup_retain_days" {
+  description = "Days each backup is kept before automatic deletion."
+  type        = number
+  default     = 14
+
+  validation {
+    condition     = var.backup_retain_days >= 1 && var.backup_retain_days <= 365
+    error_message = "backup_retain_days must be between 1 and 365."
+  }
+}
+
+variable "backup_delete_lock_days" {
+  description = "Days a backup cannot be deleted, even with delete permission. Zero disables the lock; set it above zero where accidental or malicious deletion is a real concern. Must not exceed backup_retain_days."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.backup_delete_lock_days >= 0 && var.backup_delete_lock_days <= 90
+    error_message = "backup_delete_lock_days must be between 0 and 90."
+  }
+}
+
+variable "backup_include_volume_data" {
+  description = "Back up persistent volume data as well as Kubernetes resources. Without this a restore brings back empty volumes with the right names."
+  type        = bool
+  default     = true
+}
+
+variable "backup_include_secrets" {
+  description = "Include Kubernetes Secret resources in backups. Off by default: when secrets come from a secret manager, that system is the source of truth and a restored copy is a second, staler one."
+  type        = bool
+  default     = false
+}

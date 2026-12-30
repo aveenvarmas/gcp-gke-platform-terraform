@@ -18,3 +18,10 @@ node_max_count    = 3
 
 # So `terraform destroy` works on a dev cluster without a two-step dance.
 deletion_protection = false
+
+# Backups are opt-in. Enable them before the cluster holds anything you
+# would miss; secrets stay out unless Kubernetes Secrets are the
+# original source of truth.
+# enable_cluster_backup   = true
+# backup_retain_days      = 14
+# backup_delete_lock_days = 7

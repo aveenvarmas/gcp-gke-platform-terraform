@@ -66,6 +66,11 @@ resource "google_container_cluster" "platform" {
     gce_persistent_disk_csi_driver_config {
       enabled = true
     }
+    # The backup agent only runs when a backup plan is actually
+    # wanted; see backup.tf.
+    gke_backup_agent_config {
+      enabled = var.enable_cluster_backup
+    }
   }
 
   logging_config {

@@ -44,3 +44,8 @@ output "subnet_name" {
   description = "Name of the node subnet, with pods/services secondary ranges."
   value       = google_compute_subnetwork.nodes.name
 }
+
+output "backup_plan_name" {
+  description = "Name of the Backup for GKE plan, or null when enable_cluster_backup is false."
+  value       = try(google_gke_backup_backup_plan.platform[0].name, null)
+}

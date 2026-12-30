@@ -3,7 +3,8 @@
 A portfolio / reference implementation of the GKE platform layer I would
 start a team on: a custom-mode VPC with VPC-native pod addressing,
 private nodes behind Cloud NAT, Workload Identity instead of node
-credentials, Dataplane V2, managed Prometheus, and a control plane
+credentials, Dataplane V2, managed Prometheus, opt-in scheduled
+backups, and a control plane
 endpoint you have to make a deliberate decision about.
 
 It is deliberately one flat root module built from plain GCP resources,
@@ -42,6 +43,7 @@ flowchart TB
 | --- | --- |
 | `network.tf` | Custom-mode VPC, node subnet with pods/services secondary ranges and flow logs, Cloud Router and NAT for private-node egress |
 | `cluster.tf` | GKE cluster (private nodes, Workload Identity, Dataplane V2, CSI driver, managed Prometheus, maintenance window) and the separately managed node pool |
+| `backup.tf` | Opt-in Backup for GKE plan: all namespaces on a cron schedule, volume data included, secrets excluded unless asked for, retention and delete-lock controls |
 | `iam.tf` | Least-privilege node service account: log writer, metric writer/viewer, Artifact Registry reader. Never the default Compute Engine account |
 | `variables.tf` | Typed, validated inputs. `project_id` has no default on purpose |
 | `outputs.tf` | Cluster name, location, endpoint and CA (sensitive), get-credentials command, Workload Identity pool |
@@ -85,6 +87,17 @@ flowchart TB
   version and forgetting it is how clusters end up on end-of-life
   releases; the channel makes upgrades routine and the window makes
   them predictable.
+- **Backups are opt-in, and secrets are out by default.**
+  `enable_cluster_backup` turns on the Backup for GKE agent and a daily
+  plan covering all namespaces, persistent volume data included.
+  Kubernetes Secrets are excluded unless `backup_include_secrets` is
+  set: when secrets come from a secret manager, that system is the
+  source of truth and a restored copy is only a second, staler one.
+  Retention defaults to 14 days; `backup_delete_lock_days` can lock
+  backups against deletion (including by someone holding delete
+  permission) and is refused at plan time if it exceeds retention. A
+  backup nobody has restored is a hope, not a control: restore into a
+  scratch cluster on a schedule and time it.
 - **Deletion protection defaults to true.** Destroying a cluster should
   take two deliberate steps. The dev example turns it off so throwaway
   clusters stay throwaway.
@@ -121,6 +134,9 @@ flowchart TB
   in the same project stay private too.
 - Flow log sampling at 0.5 and error-only NAT logs keep log volume
   proportional to incidents, not traffic.
+- Backups, when enabled, charge for stored backup data. Volume data is
+  the bulk of it; retention days multiply it directly, so 14 days is a
+  starting point to argue with, not a law.
 
 ## Usage
 
@@ -157,7 +173,7 @@ plans.
 
 ## What this is not
 
-No ingress controller, no service mesh, no backup tooling, no policy
-engine. Those are platform choices that depend on the team; this is the
+No ingress controller, no service mesh, no restore automation, no
+policy engine. Those are platform choices that depend on the team; this is the
 floor they stand on. Workloads and delivery live in my
 `kubernetes-gitops-delivery` repository.
